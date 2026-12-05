@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Un secolo di redditi in Italia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5efe6;
+    --paper: #fffaf3;
+    --ink: #2a2233;
+    --muted: #7d7186;
+    --line: #e7dccd;
+    --accent: #b5525c;
+    --accent-2: #2a7f86;
+    --shadow: 0 1px 2px rgba(42,34,51,.04), 0 8px 24px rgba(42,34,51,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 600px at 10% -10%, #fbe9d6 0%, transparent 60%), var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 32px 28px 40px; }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 22px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+  h1 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: clamp(28px, 3.4vw, 42px); line-height: 1.05; margin: 0; letter-spacing: -.01em; }
+  header p { margin: 8px 0 0; color: var(--muted); max-width: 620px; font-size: 15px; line-height: 1.5; }
+
+  .toggle { display: inline-flex; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 4px; box-shadow: var(--shadow); }
+  .toggle button { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 500; color: var(--muted); padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: all .2s; }
+  .toggle button.on { background: var(--ink); color: #fff; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); }
+
+  .map-card { position: relative; padding: 8px; min-height: 560px; overflow: hidden; }
+  #map { width: 100%; height: min(80vh, 860px); display: block; min-height: 560px; }
+  #map path.region { stroke: var(--paper); stroke-width: .8; cursor: pointer; transition: fill .35s ease, opacity .2s; }
+  #map path.region:hover { opacity: .85; }
+  #map path.region.selected { stroke: var(--ink); stroke-width: 2.2; }
+  #map path.region.foreign { fill: url(#hatch) !important; }
+
+  .big-year { position: absolute; bottom: 92px; left: 26px; font-family: "Fraunces", serif; font-weight: 700; font-size: clamp(56px, 8vw, 104px); line-height: 1; color: var(--ink); opacity: .9; pointer-events: none; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+  .big-year small { display: block; font-family: "Inter", sans-serif; font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); margin-top: 6px; opacity: 1; }
+  .legend { position: absolute; right: 22px; bottom: 20px; background: rgba(255,250,243,.92); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 8px; font-size: 11px; color: var(--muted); }
+  .legend strong { display: block; color: var(--ink); font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+  .era { position: absolute; left: 26px; bottom: 22px; max-width: 280px; font-size: 13px; line-height: 1.45; color: var(--muted); pointer-events: none; }
+  .era b { color: var(--ink); font-weight: 600; }
+
+  .tooltip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.35; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; z-index: 10; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+  .tooltip.show { opacity: 1; transform: translateY(0); }
+  .tooltip .t-name { font-weight: 600; }
+  .tooltip .t-val { font-family: "Fraunces", serif; font-size: 18px; }
+  .tooltip .t-sub { color: #cbbfd4; font-size: 12px; }
+
+  aside { display: flex; flex-direction: column; gap: 22px; }
+  .detail { padding: 22px 22px 14px; }
+  .label { text-transform: uppercase; letter-spacing: .12em; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .d-name { font-family: "Fraunces", serif; font-size: 26px; font-weight: 600; margin: 6px 0 2px; }
+  .d-value { font-family: "Fraunces", serif; font-size: 44px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .d-sub { color: var(--muted); font-size: 13px; margin-top: 6px; min-height: 18px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-right: 6px; }
+  .pill.up { background: #dcefee; color: var(--accent-2); }
+  .pill.down { background: #f6dfdf; color: var(--accent); }
+  #chart { width: 100%; height: 170px; display: block; margin-top: 12px; }
+  #chart .axis text { fill: var(--muted); font-size: 10px; font-family: "Inter", sans-serif; }
+  #chart .axis path, #chart .axis line { stroke: var(--line); }
+  .chart-key { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .chart-key span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; background: var(--c); }
+
+  .rank { padding: 18px 14px 12px 22px; }
+  .rank .label { margin-bottom: 10px; }
+  ol#ranking { list-style: none; margin: 0; padding: 0 8px 0 0; max-height: 340px; overflow: auto; }
+  ol#ranking li { display: grid; grid-template-columns: 22px 1fr 82px; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; cursor: pointer; font-size: 13px; transition: background .15s; }
+  ol#ranking li:hover { background: #f4ebde; }
+  ol#ranking li.active { background: var(--ink); color: #fff; }
+  ol#ranking li.active .pos { color: #cbbfd4; }
+  ol#ranking .pos { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+  ol#ranking .bar-track { height: 4px; background: #efe5d6; border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  ol#ranking .bar { height: 100%; border-radius: 3px; transition: width .35s ease, background .35s; }
+  ol#ranking .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .timeline { margin-top: 22px; padding: 18px 26px 16px; display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: center; }
+  .play { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; cursor: pointer; display: grid; place-items: center; box-shadow: 0 6px 16px rgba(42,34,51,.25); transition: transform .15s; }
+  .play:hover { transform: scale(1.06); }
+  .play svg { width: 20px; height: 20px; fill: currentColor; }
+  .slider-wrap { position: relative; }
+  #spark { width: 100%; height: 46px; display: block; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: transparent; margin: 4px 0 0; height: 24px; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--ink) var(--p, 100%), #e7dccd var(--p, 100%)); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 6px; background: #e7dccd; }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--ink); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); margin-top: -8px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .notes { margin-top: 22px; font-size: 12.5px; line-height: 1.6; color: var(--muted); max-width: 900px; }
+  .notes a { color: var(--ink); }
+  #error { display: none; position: absolute; inset: 0; place-items: center; color: var(--accent); font-weight: 600; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Italia · 1901 – 2022</div>
+      <h1>Un secolo di redditi, regione per regione</h1>
+      <p>Trascina la linea del tempo o premi play per vedere come è cambiato il reddito medio per abitante dall'inizio del Novecento a oggi.</p>
+    </div>
+    <div class="toggle" role="tablist">
+      <button class="on" data-mode="abs">Euro per abitante</button>
+      <button data-mode="rel">Rispetto alla media italiana</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="card map-card">
+      <div class="big-year"><span id="yearLabel">2022</span><small id="yearSub">Media Italia: —</small></div>
+      <svg id="map"></svg>
+      <div class="era" id="era"></div>
+      <div class="legend"><strong id="legendTitle">€ per abitante (prezzi 2022)</strong><svg id="legend" width="220" height="40"></svg></div>
+      <div id="error">Impossibile caricare i confini delle regioni.<br>Controlla la connessione a Internet e ricarica la pagina.</div>
+    </div>
+
+    <aside>
+      <div class="card detail">
+        <div class="label" id="dLabel">Panoramica</div>
+        <div class="d-name" id="dName">Italia</div>
+        <div class="d-value" id="dValue">—</div>
+        <div class="d-sub" id="dSub"></div>
+        <svg id="chart"></svg>
+        <div class="chart-key"><span style="--c:#b8acc2">Italia</span><span id="keyRegion" style="--c:var(--accent)">Regione</span></div>
+      </div>
+      <div class="card rank">
+        <div class="label">Classifica nell'anno</div>
+        <ol id="ranking"></ol>
+      </div>
+    </aside>
+  </main>
+
+  <div class="card timeline">
+    <button class="play" id="play" aria-label="Riproduci"></button>
+    <div class="slider-wrap">
+      <svg id="spark"></svg>
+      <input type="range" id="year" min="1901" max="2022" step="1" value="2022">
+      <div class="ticks"><span>1901</span><span>1920</span><span>1940</span><span>1960</span><span>1980</span><span>2000</span><span>2022</span></div>
+    </div>
+  </div>
+
+  <p class="notes">
+    <b>Come leggere i dati.</b> Per confrontare oltre un secolo si usa il PIL per abitante a prezzi costanti 2022,
+    cioè depurato dall'inflazione: non è il reddito dichiarato al fisco, ma l'unica misura confrontabile su un periodo così lungo.
+    I valori sono ricostruzioni <b>approssimative e indicative</b>: l'andamento nazionale segue le serie storiche di lungo periodo
+    (Maddison Project, Banca d'Italia), le differenze tra regioni seguono le stime storiche di Felice e di Daniele &amp; Malanima per gli anni
+    1901, 1911, 1921, 1931, 1938, 1951, 1961, 1971, 1981, 1991, 2001, 2011 e i conti regionali ISTAT per il 2022.
+    Gli anni intermedi sono interpolati. Il Trentino-Alto Adige è tratteggiato prima del 1919, quando faceva parte dell'Impero austro-ungarico.
+    Confini regionali: <a href="https://github.com/openpolis/geojson-italy" target="_blank" rel="noopener">openpolis</a>.
+  </p>
+</div>
+
+<div class="tooltip" id="tip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script>
+// ---------- DATI ----------
+const YEARS = [1901, 1911, 1921, 1931, 1938, 1951, 1961, 1971, 1981, 1991, 2001, 2011, 2022];
+// PIL per abitante Italia, € a prezzi 2022 (stima)
+const NAT = [3400, 4300, 4200, 4700, 5300, 5900, 10000, 16500, 22000, 27000, 32000, 32000, 33000];
+// Indice regionale (Italia = 100) agli anni di riferimento
+const REG = {
+  1:  ["Piemonte",              [115,120,125,135,140,150,140,128,122,120,118,110,107]],
+  2:  ["Valle d'Aosta",         [110,115,120,130,135,155,145,135,132,130,130,135,125]],
+  3:  ["Lombardia",             [125,135,140,150,155,160,150,140,135,135,135,130,137]],
+  4:  ["Trentino-Alto Adige",   [100,100,105,110,112,115,110,108,115,122,128,132,145]],
+  5:  ["Veneto",                [ 90, 88, 88, 85, 85, 90, 98,105,110,112,118,115,115]],
+  6:  ["Friuli-Venezia Giulia", [100,100,105,110,110,115,110,108,112,115,115,112,112]],
+  7:  ["Liguria",               [145,155,160,165,165,160,140,125,118,115,108,112,108]],
+  8:  ["Emilia-Romagna",        [100,100, 98,100,100,105,112,118,125,125,128,125,125]],
+  9:  ["Toscana",               [105,100,100,100,100,105,105,108,110,110,112,110,107]],
+  10: ["Umbria",                [ 90, 88, 88, 85, 85, 80, 85, 90, 95, 98, 95, 92, 87]],
+  11: ["Marche",                [ 85, 82, 80, 78, 76, 75, 82, 90, 98,100,100, 98, 93]],
+  12: ["Lazio",                 [120,120,120,125,125,115,112,110,110,115,118,120,117]],
+  13: ["Abruzzo",               [ 75, 70, 68, 62, 60, 58, 65, 75, 82, 85, 85, 85, 85]],
+  14: ["Molise",                [ 72, 68, 65, 58, 55, 52, 58, 65, 72, 75, 75, 75, 75]],
+  15: ["Campania",              [105,100, 95, 88, 85, 70, 70, 72, 70, 68, 65, 64, 66]],
+  16: ["Puglia",                [ 95, 90, 85, 78, 75, 65, 68, 72, 72, 70, 67, 66, 66]],
+  17: ["Basilicata",            [ 70, 65, 62, 55, 52, 50, 58, 62, 65, 68, 70, 72, 77]],
+  18: ["Calabria",              [ 70, 65, 60, 52, 50, 48, 55, 60, 60, 60, 62, 63, 59]],
+  19: ["Sicilia",               [ 90, 85, 80, 70, 66, 62, 65, 70, 70, 68, 66, 65, 64]],
+  20: ["Sardegna",              [ 85, 85, 82, 78, 75, 68, 72, 78, 75, 75, 76, 75, 73]]
+};
+const ERAS = [
+  [1901, 1914, "<b>Età giolittiana.</b> Il triangolo industriale Torino–Milano–Genova prende il largo."],
+  [1915, 1918, "<b>Prima guerra mondiale.</b>"],
+  [1919, 1929, "<b>Dopoguerra e ventennio.</b> Trentino-Alto Adige e Venezia Giulia entrano nel Regno d'Italia."],
+  [1930, 1939, "<b>Grande Depressione e autarchia.</b> Il divario Nord–Sud si allarga."],
+  [1940, 1945, "<b>Seconda guerra mondiale.</b> Crollo della produzione."],
+  [1946, 1957, "<b>Ricostruzione.</b> Nasce la Cassa per il Mezzogiorno (1950)."],
+  [1958, 1973, "<b>Miracolo economico.</b> Il reddito per abitante triplica in quindici anni."],
+  [1974, 1990, "<b>Crisi petrolifere e Terza Italia.</b> Crescono Veneto, Emilia-Romagna, Marche."],
+  [1991, 2007, "<b>Euro e globalizzazione.</b> Crescita più lenta."],
+  [2008, 2019, "<b>Grande Recessione e crisi del debito.</b> Un decennio di stagnazione."],
+  [2020, 2022, "<b>Pandemia e ripresa.</b>"]
+];
+
+function lerp(arr, y) {
+  if (y <= YEARS[0]) return arr[0];
+  for (let i = 0; i < YEARS.length - 1; i++) {
+    if (y <= YEARS[i + 1]) {
+      const t = (y - YEARS[i]) / (YEARS[i + 1] - YEARS[i]);
+      return arr[i] + (arr[i + 1] - arr[i]) * t;
+    }
+  }
+  return arr[arr.length - 1];
+}
+const natAt = y => lerp(NAT, y);
+const idxAt = (id, y) => lerp(REG[id][1], y);
+const valAt = (id, y) => natAt(y) * idxAt(id, y) / 100;
+const isForeign = (id, y) => id == 4 && y < 1919;
+
+// ---------- STATO ----------
+let year = 2022, mode = "abs", selected = null, hovered = null, playing = null;
+
+// ---------- SCALE COLORE ----------
+const warm = d3.interpolateRgbBasis(["#fbf1e1", "#f4cf96", "#e7955f", "#c3575c", "#7d2f5e", "#2e1d4c"]);
+const absColor = d3.scaleSequentialLog([2200, 50000], warm);
+const relColor = d3.scaleDiverging([50, 100, 150], d3.interpolateRgbBasis(["#b5525c", "#e9b7a6", "#f6efe3", "#8ec3c0", "#1f6f78"])).clamp(true);
+const colorFor = id => mode === "abs" ? absColor(valAt(id, year)) : relColor(idxAt(id, year));
+
+const euro = v => Math.round(v / 10) * 10;
+const fmt = v => euro(v).toLocaleString("it-IT") + " €";
+
+// ---------- MAPPA ----------
+const svg = d3.select("#map");
+const defs = svg.append("defs");
+defs.append("pattern").attr("id", "hatch").attr("patternUnits", "userSpaceOnUse").attr("width", 6).attr("height", 6)
+  .attr("patternTransform", "rotate(45)")
+  .call(p => { p.append("rect").attr("width", 6).attr("height", 6).attr("fill", "#efe6d8"); p.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 6).attr("stroke", "#c9bba8").attr("stroke-width", 2); });
+const shadow = defs.append("filter").attr("id", "shadow").attr("x", "-10%").attr("y", "-10%").attr("width", "120%").attr("height", "120%");
+shadow.append("feDropShadow").attr("dx", 0).attr("dy", 6).attr("stdDeviation", 8).attr("flood-color", "#2a2233").attr("flood-opacity", .12);
+const gMap = svg.append("g").attr("filter", "url(#shadow)");
+let paths;
+
+const tip = document.getElementById("tip");
+function showTip(e, id) {
+  const foreign = isForeign(id, year);
+  tip.innerHTML = `<div class="t-name">${REG[id][0]}</div>` + (foreign
+    ? `<div class="t-sub">Impero austro-ungarico</div>`
+    : `<div class="t-val">${fmt(valAt(id, year))}</div><div class="t-sub">${Math.round(idxAt(id, year))} (Italia = 100) · ${year}</div>`);
+  tip.style.left = (e.clientX + 14) + "px";
+  tip.style.top = (e.clientY + 14) + "px";
+  tip.classList.add("show");
+}
+
+d3.json("https://raw.githubusercontent.com/openpolis/geojson-italy/master/geojson/limits_IT_regions.geojson")
+  .then(geo => {
+    const W = 800, H = 900;
+    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("preserveAspectRatio", "xMidYMid meet");
+    const proj = d3.geoConicConformal().parallels([38, 46]).rotate([-12.5, 0]).fitExtent([[60, 20], [W - 20, H - 20]], geo);
+    const path = d3.geoPath(proj);
+    paths = gMap.selectAll("path").data(geo.features).join("path")
+      .attr("class", "region")
+      .attr("d", path)
+      .on("mousemove", (e, f) => { const id = f.properties.reg_istat_code_num; showTip(e, id); if (hovered !== id) { hovered = id; renderDetail(); } })
+      .on("mouseleave", () => { tip.classList.remove("show"); hovered = null; renderDetail(); })
+      .on("click", (e, f) => { const id = f.properties.reg_istat_code_num; selected = selected === id ? null : id; render(); });
+    render();
+  })
+  .catch(() => { document.getElementById("error").style.display = "grid"; });
+
+// ---------- LEGENDA ----------
+function renderLegend() {
+  const lg = d3.select("#legend"); lg.selectAll("*").remove();
+  const w = 200, x0 = 10;
+  const grad = lg.append("defs").append("linearGradient").attr("id", "lg");
+  const scale = mode === "abs" ? absColor : relColor;
+  const dom = mode === "abs" ? [2200, 50000] : [50, 150];
+  d3.range(0, 1.001, .1).forEach(t => {
+    const v = mode === "abs" ? dom[0] * Math.pow(dom[1] / dom[0], t) : dom[0] + (dom[1] - dom[0]) * t;
+    grad.append("stop").attr("offset", t).attr("stop-color", scale(v));
+  });
+  lg.append("rect").attr("x", x0).attr("y", 2).attr("width", w).attr("height", 10).attr("rx", 5).attr("fill", "url(#lg)");
+  const ax = mode === "abs"
+    ? d3.scaleLog(dom, [x0, x0 + w])
+    : d3.scaleLinear(dom, [x0, x0 + w]);
+  const ticks = mode === "abs" ? [2500, 5000, 10000, 25000, 50000] : [50, 75, 100, 125, 150];
+  ticks.forEach(t => {
+    lg.append("line").attr("x1", ax(t)).attr("x2", ax(t)).attr("y1", 13).attr("y2", 17).attr("stroke", "#a99cb2");
+    lg.append("text").attr("x", ax(t)).attr("y", 30).attr("text-anchor", "middle").attr("fill", "#7d7186").attr("font-size", 10)
+      .text(mode === "abs" ? (t >= 1000 ? (t / 1000) + "k" : t) : t);
+  });
+  document.getElementById("legendTitle").textContent = mode === "abs" ? "€ per abitante (prezzi 2022)" : "Indice, Italia = 100";
+}
+
+// ---------- GRAFICO DETTAGLIO ----------
+const chart = d3.select("#chart");
+function renderChart(id) {
+  const node = chart.node();
+  const W = node.clientWidth || 330, H = 170, m = { t: 10, r: 16, b: 20, l: 36 };
+  chart.attr("viewBox", `0 0 ${W} ${H}`); chart.selectAll("*").remove();
+  const yrs = d3.range(1901, 2023);
+  const x = d3.scaleLinear([1901, 2022], [m.l, W - m.r]);
+  const regionVals = id ? yrs.map(y => mode === "abs" ? valAt(id, y) : idxAt(id, y)) : [];
+  const natVals = yrs.map(y => mode === "abs" ? natAt(y) : 100);
+  const maxY = d3.max([...natVals, ...regionVals]);
+  const minY = mode === "abs" ? 0 : Math.min(40, d3.min(regionVals.length ? regionVals : [100]) - 5);
+  const y = d3.scaleLinear([minY, maxY * 1.05], [H - m.b, m.t]).nice();
+
+  chart.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickValues([1901, 1940, 1980, 2022]).tickFormat(d3.format("d")).tickSize(0).tickPadding(8))
+    .call(g => g.select(".domain").remove());
+  chart.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(v => mode === "abs" ? (v / 1000) + "k" : v))
+    .call(g => g.select(".domain").remove())
+    .call(g => g.selectAll("line").attr("stroke", "#efe5d6"));
+
+  const line = d3.line().x((d, i) => x(yrs[i])).y(d => y(d)).curve(d3.curveMonotoneX);
+  if (id) {
+    const area = d3.area().x((d, i) => x(yrs[i])).y0(H - m.b).y1(d => y(d)).curve(d3.curveMonotoneX);
+    const g = chart.append("defs").append("linearGradient").attr("id", "areaG").attr("x1", 0).attr("x2", 0).attr("y1", 0).attr("y2", 1);
+    g.append("stop").attr("offset", 0).attr("stop-color", "#b5525c").attr("stop-opacity", .25);
+    g.append("stop").attr("offset", 1).attr("stop-color", "#b5525c").attr("stop-opacity", 0);
+    chart.append("path").attr("d", area(regionVals)).attr("fill", "url(#areaG)");
+  }
+  chart.append("path").attr("d", line(natVals)).attr("fill", "none").attr("stroke", "#b8acc2").attr("stroke-width", 2)
+    .attr("stroke-dasharray", id ? "4 3" : null);
+  if (id) chart.append("path").attr("d", line(regionVals)).attr("fill", "none").attr("stroke", "#b5525c").attr("stroke-width", 2.5);
+
+  const cx = x(year), cv = id ? (mode === "abs" ? valAt(id, year) : idxAt(id, year)) : (mode === "abs" ? natAt(year) : 100);
+  chart.append("line").attr("x1", cx).attr("x2", cx).attr("y1", m.t).attr("y2", H - m.b).attr("stroke", "#2a2233").attr("stroke-opacity", .25);
+  chart.append("circle").attr("cx", cx).attr("cy", y(cv)).attr("r", 5).attr("fill", id ? "#b5525c" : "#2a2233").attr("stroke", "#fffaf3").attr("stroke-width", 2);
+}
+
+// ---------- SPARKLINE TIMELINE ----------
+function renderSpark() {
+  const sp = d3.select("#spark"); const W = sp.node().clientWidth || 900, H = 46;
+  sp.attr("viewBox", `0 0 ${W} ${H}`); sp.selectAll("*").remove();
+  const yrs = d3.range(1901, 2023);
+  const x = d3.scaleLinear([1901, 2022], [11, W - 11]);
+  const y = d3.scaleLinear([0, 34000], [H - 2, 4]);
+  const g = sp.append("defs").append("linearGradient").attr("id", "sparkG");
+  d3.range(0, 1.001, .1).forEach(t => g.append("stop").attr("offset", t).attr("stop-color", absColor(natAt(1901 + t * 121))));
+  sp.append("path").attr("d", d3.area().x(d => x(d)).y0(H).y1(d => y(natAt(d))).curve(d3.curveMonotoneX)(yrs))
+    .attr("fill", "url(#sparkG)").attr("opacity", .9);
+  sp.append("rect").attr("x", x(year)).attr("y", 0).attr("width", Math.max(0, W - x(year))).attr("height", H).attr("fill", "#fffaf3").attr("opacity", .7);
+}
+
+// ---------- DETTAGLIO ----------
+function renderDetail() {
+  const id = hovered ?? selected;
+  const nat = natAt(year);
+  document.getElementById("yearLabel").textContent = year;
+  document.getElementById("yearSub").textContent = "Media Italia: " + fmt(nat) + " per abitante";
+  const era = ERAS.find(e => year >= e[0] && year <= e[1]);
+  document.getElementById("era").innerHTML = era ? era[2] : "";
+
+  const dName = document.getElementById("dName"), dValue = document.getElementById("dValue"), dSub = document.getElementById("dSub");
+  if (!id) {
+    document.getElementById("dLabel").textContent = "Panoramica · " + year;
+    dName.textContent = "Italia";
+    dValue.textContent = fmt(nat);
+    const growth = nat / natAt(1901);
+    dSub.innerHTML = `${growth.toFixed(1).replace(".", ",")} volte il livello del 1901 · clicca una regione`;
+    document.getElementById("keyRegion").style.display = "none";
+  } else {
+    document.getElementById("dLabel").textContent = (selected === id && hovered == null ? "Selezionata" : "Regione") + " · " + year;
+    dName.textContent = REG[id][0];
+    document.getElementById("keyRegion").style.display = "";
+    document.getElementById("keyRegion").textContent = REG[id][0];
+    if (isForeign(id, year)) {
+      dValue.textContent = "—";
+      dSub.textContent = "Parte dell'Impero austro-ungarico fino al 1919";
+    } else {
+      const idx = idxAt(id, year), diff = idx - 100;
+      dValue.textContent = mode === "abs" ? fmt(valAt(id, year)) : Math.round(idx);
+      dSub.innerHTML = `<span class="pill ${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "+" : "−"}${Math.abs(Math.round(diff))}%</span>rispetto alla media italiana`;
+    }
+  }
+  renderChart(id);
+}
+
+// ---------- CLASSIFICA ----------
+const ranking = d3.select("#ranking");
+function renderRanking() {
+  const rows = Object.keys(REG).map(Number).filter(id => !isForeign(id, year))
+    .map(id => ({ id, v: valAt(id, year), i: idxAt(id, year) }))
+    .sort((a, b) => b.v - a.v);
+  const max = d3.max(rows, r => r.v);
+  ranking.selectAll("li").data(rows, d => d.id).join(
+    enter => enter.append("li").call(li => {
+      li.append("span").attr("class", "pos");
+      const mid = li.append("span"); mid.append("div").attr("class", "nm"); mid.append("div").attr("class", "bar-track").append("div").attr("class", "bar");
+      li.append("span").attr("class", "val");
+      li.on("click", (e, d) => { selected = selected === d.id ? null : d.id; render(); });
+    })
+  )
+    .order()
+    .classed("active", d => d.id === selected)
+    .call(li => {
+      li.select(".pos").text((d, i) => i + 1);
+      li.select(".nm").text(d => REG[d.id][0]);
+      li.select(".bar").style("width", d => (d.v / max * 100) + "%").style("background", d => colorFor(d.id));
+      li.select(".val").text(d => mode === "abs" ? fmt(d.v) : Math.round(d.i));
+    });
+}
+
+// ---------- RENDER ----------
+function render() {
+  if (paths) {
+    paths.classed("foreign", f => isForeign(f.properties.reg_istat_code_num, year))
+      .classed("selected", f => f.properties.reg_istat_code_num === selected)
+      .attr("fill", f => colorFor(f.properties.reg_istat_code_num));
+    paths.filter(".selected").raise();
+  }
+  const slider = document.getElementById("year");
+  slider.style.setProperty("--p", ((year - 1901) / 121 * 100) + "%");
+  renderDetail();
+  renderRanking();
+  renderSpark();
+}
+
+// ---------- CONTROLLI ----------
+const slider = document.getElementById("year");
+slider.addEventListener("input", e => { year = +e.target.value; stop(); render(); });
+
+const playBtn = document.getElementById("play");
+const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+playBtn.innerHTML = ICON_PLAY;
+function stop() { if (playing) { clearInterval(playing); playing = null; playBtn.innerHTML = ICON_PLAY; } }
+playBtn.addEventListener("click", () => {
+  if (playing) return stop();
+  if (year >= 2022) year = 1901;
+  playBtn.innerHTML = ICON_PAUSE;
+  playing = setInterval(() => {
+    year++; slider.value = year; render();
+    if (year >= 2022) stop();
+  }, 90);
+});
+
+document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".toggle button").forEach(x => x.classList.toggle("on", x === b));
+  mode = b.dataset.mode; renderLegend(); render();
+}));
+
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") { year = Math.min(2022, year + 1); slider.value = year; stop(); render(); }
+  if (e.key === "ArrowLeft")  { year = Math.max(1901, year - 1); slider.value = year; stop(); render(); }
+  if (e.key === " ") { e.preventDefault(); playBtn.click(); }
+});
+window.addEventListener("resize", () => { renderChart(hovered ?? selected); renderSpark(); });
+
+renderLegend();
+render();
+</script>
+</body>
+</html>
