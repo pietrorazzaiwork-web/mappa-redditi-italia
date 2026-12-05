@@ -36,6 +36,16 @@
   .toggle { display: inline-flex; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 4px; box-shadow: var(--shadow); }
   .toggle button { border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 500; color: var(--muted); padding: 8px 16px; border-radius: 999px; cursor: pointer; transition: all .2s; }
   .toggle button.on { background: var(--ink); color: #fff; }
+  .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .toggle.big button { font-size: 15px; font-weight: 600; padding: 11px 24px; }
+  .toggle.big button.on[data-measure="nom"] { background: var(--accent); }
+  .toggle.big button.on[data-measure="real"] { background: var(--accent-2); }
+  .toggle.small button { font-size: 12px; padding: 6px 13px; }
+  .measure-note { font-size: 12.5px; line-height: 1.45; color: var(--muted); max-width: 360px; text-align: right; min-height: 36px; }
+  .measure-note b { color: var(--ink); }
+  @media (max-width: 960px) { .controls { align-items: flex-start; } .measure-note { text-align: left; } }
+  .d-second { margin-top: 10px; padding: 10px 12px; background: #f6eee2; border-radius: 12px; font-size: 13px; color: var(--muted); }
+  .d-second b { color: var(--ink); font-weight: 600; }
 
   main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; }
   @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
@@ -114,11 +124,18 @@
     <div>
       <div class="eyebrow">Italia · 1901 – 2022</div>
       <h1>Un secolo di redditi, regione per regione</h1>
-      <p>Trascina la linea del tempo o premi play per vedere come è cambiato il reddito medio per abitante dall'inizio del Novecento a oggi.</p>
+      <p>Trascina la linea del tempo o premi play. Con i pulsanti a destra passi dal <b>reddito</b> (i soldi che si guadagnavano, nella moneta dell'epoca) al <b>potere d'acquisto</b> (quanto ci si poteva comprare, in euro di oggi).</p>
     </div>
-    <div class="toggle" role="tablist">
-      <button class="on" data-mode="abs">Euro per abitante</button>
-      <button data-mode="rel">Rispetto alla media italiana</button>
+    <div class="controls">
+      <div class="toggle big" id="measureToggle" role="tablist">
+        <button class="on" data-measure="nom">Reddito</button>
+        <button data-measure="real">Potere d'acquisto</button>
+      </div>
+      <div class="toggle small" id="viewToggle" role="tablist">
+        <button class="on" data-view="abs">Valori</button>
+        <button data-view="rel">Rispetto alla media italiana</button>
+      </div>
+      <div class="measure-note" id="measureNote"></div>
     </div>
   </header>
 
@@ -127,7 +144,7 @@
       <div class="big-year"><span id="yearLabel">2022</span><small id="yearSub">Media Italia: —</small></div>
       <svg id="map"></svg>
       <div class="era" id="era"></div>
-      <div class="legend"><strong id="legendTitle">€ per abitante (prezzi 2022)</strong><svg id="legend" width="220" height="40"></svg></div>
+      <div class="legend"><strong id="legendTitle">€ per abitante (prezzi 2022)</strong><svg id="legend" width="236" height="40"></svg></div>
       <div id="error">Impossibile caricare i confini delle regioni.<br>Controlla la connessione a Internet e ricarica la pagina.</div>
     </div>
 
@@ -137,6 +154,7 @@
         <div class="d-name" id="dName">Italia</div>
         <div class="d-value" id="dValue">—</div>
         <div class="d-sub" id="dSub"></div>
+        <div class="d-second" id="dSecond"></div>
         <svg id="chart"></svg>
         <div class="chart-key"><span style="--c:#b8acc2">Italia</span><span id="keyRegion" style="--c:var(--accent)">Regione</span></div>
       </div>
@@ -157,12 +175,14 @@
   </div>
 
   <p class="notes">
-    <b>Come leggere i dati.</b> Per confrontare oltre un secolo si usa il PIL per abitante a prezzi costanti 2022,
-    cioè depurato dall'inflazione: non è il reddito dichiarato al fisco, ma l'unica misura confrontabile su un periodo così lungo.
+    <b>Come leggere i dati.</b> <b>Reddito</b>: quanto si guadagnava in media per abitante, nella moneta dell'epoca
+    (lire fino al 2001, euro dal 2002; 1 € = 1.936,27 lire). Non tiene conto dell'aumento dei prezzi: per questo cresce di migliaia di volte.
+    <b>Potere d'acquisto</b>: lo stesso reddito trasformato in euro di oggi (prezzi 2022), cioè quanto ci si poteva davvero comprare.
+    Per confrontare oltre un secolo si usa il PIL per abitante, non il reddito dichiarato al fisco, che non esiste per gli anni più lontani.
     I valori sono ricostruzioni <b>approssimative e indicative</b>: l'andamento nazionale segue le serie storiche di lungo periodo
-    (Maddison Project, Banca d'Italia), le differenze tra regioni seguono le stime storiche di Felice e di Daniele &amp; Malanima per gli anni
+    (ISTAT, Banca d'Italia, Maddison Project), le differenze tra regioni seguono le stime storiche di Felice e di Daniele &amp; Malanima per gli anni
     1901, 1911, 1921, 1931, 1938, 1951, 1961, 1971, 1981, 1991, 2001, 2011 e i conti regionali ISTAT per il 2022.
-    Gli anni intermedi sono interpolati. Il Trentino-Alto Adige è tratteggiato prima del 1919, quando faceva parte dell'Impero austro-ungarico.
+    Gli anni intermedi sono stimati per interpolazione. Il Trentino-Alto Adige è tratteggiato prima del 1919, quando faceva parte dell'Impero austro-ungarico.
     Confini regionali: <a href="https://github.com/openpolis/geojson-italy" target="_blank" rel="noopener">openpolis</a>.
   </p>
 </div>
@@ -173,8 +193,11 @@
 <script>
 // ---------- DATI ----------
 const YEARS = [1901, 1911, 1921, 1931, 1938, 1951, 1961, 1971, 1981, 1991, 2001, 2011, 2022];
-// PIL per abitante Italia, € a prezzi 2022 (stima)
-const NAT = [3400, 4300, 4200, 4700, 5300, 5900, 10000, 16500, 22000, 27000, 32000, 32000, 33000];
+const LIRA = 1936.27;
+// Potere d'acquisto: PIL per abitante Italia in € a prezzi 2022 (stima)
+const REAL = [3400, 4300, 4200, 4700, 5300, 5900, 10000, 16500, 22000, 27000, 32000, 32000, 33000];
+// Reddito nominale: PIL per abitante Italia nella moneta dell'epoca, espresso in lire (dal 2002 euro × 1936,27)
+const NOM = [400, 600, 3300, 3000, 3600, 220000, 420000, 1250000, 6700000, 24500000, 42000000, 27000 * LIRA, 32900 * LIRA];
 // Indice regionale (Italia = 100) agli anni di riferimento
 const REG = {
   1:  ["Piemonte",              [115,120,125,135,140,150,140,128,122,120,118,110,107]],
@@ -200,44 +223,60 @@ const REG = {
 };
 const ERAS = [
   [1901, 1914, "<b>Età giolittiana.</b> Il triangolo industriale Torino–Milano–Genova prende il largo."],
-  [1915, 1918, "<b>Prima guerra mondiale.</b>"],
+  [1915, 1918, "<b>Prima guerra mondiale.</b> L'inflazione inizia a erodere la lira."],
   [1919, 1929, "<b>Dopoguerra e ventennio.</b> Trentino-Alto Adige e Venezia Giulia entrano nel Regno d'Italia."],
   [1930, 1939, "<b>Grande Depressione e autarchia.</b> Il divario Nord–Sud si allarga."],
   [1940, 1945, "<b>Seconda guerra mondiale.</b> Crollo della produzione."],
-  [1946, 1957, "<b>Ricostruzione.</b> Nasce la Cassa per il Mezzogiorno (1950)."],
-  [1958, 1973, "<b>Miracolo economico.</b> Il reddito per abitante triplica in quindici anni."],
-  [1974, 1990, "<b>Crisi petrolifere e Terza Italia.</b> Crescono Veneto, Emilia-Romagna, Marche."],
-  [1991, 2007, "<b>Euro e globalizzazione.</b> Crescita più lenta."],
-  [2008, 2019, "<b>Grande Recessione e crisi del debito.</b> Un decennio di stagnazione."],
-  [2020, 2022, "<b>Pandemia e ripresa.</b>"]
+  [1946, 1957, "<b>Ricostruzione.</b> Dopo la guerra i prezzi sono 50 volte quelli del 1938."],
+  [1958, 1973, "<b>Miracolo economico.</b> Il potere d'acquisto triplica in quindici anni."],
+  [1974, 1990, "<b>Crisi petrolifere e inflazione a due cifre.</b> Crescono Veneto, Emilia-Romagna, Marche."],
+  [1991, 2001, "<b>Anni Novanta.</b> Inflazione sotto controllo, crescita più lenta."],
+  [2002, 2007, "<b>Arriva l'euro.</b> 1 € = 1.936,27 lire."],
+  [2008, 2019, "<b>Grande Recessione e crisi del debito.</b> Il potere d'acquisto ristagna."],
+  [2020, 2022, "<b>Pandemia e ripresa.</b> Torna l'inflazione."]
 ];
 
-function lerp(arr, y) {
-  if (y <= YEARS[0]) return arr[0];
-  for (let i = 0; i < YEARS.length - 1; i++) {
-    if (y <= YEARS[i + 1]) {
-      const t = (y - YEARS[i]) / (YEARS[i + 1] - YEARS[i]);
-      return arr[i] + (arr[i + 1] - arr[i]) * t;
-    }
-  }
-  return arr[arr.length - 1];
+function seg(y) {
+  if (y <= YEARS[0]) return [0, 0];
+  for (let i = 0; i < YEARS.length - 1; i++)
+    if (y <= YEARS[i + 1]) return [i, (y - YEARS[i]) / (YEARS[i + 1] - YEARS[i])];
+  return [YEARS.length - 2, 1];
 }
-const natAt = y => lerp(NAT, y);
+const lerp = (arr, y) => { const [i, t] = seg(y); return arr[i] + (arr[i + 1] - arr[i]) * t; };
+const loglerp = (arr, y) => { const [i, t] = seg(y); return Math.exp(Math.log(arr[i]) + (Math.log(arr[i + 1]) - Math.log(arr[i])) * t); };
+
 const idxAt = (id, y) => lerp(REG[id][1], y);
-const valAt = (id, y) => natAt(y) * idxAt(id, y) / 100;
+const natReal = y => lerp(REAL, y);
+const natNom = y => loglerp(NOM, y);
 const isForeign = (id, y) => id == 4 && y < 1919;
 
 // ---------- STATO ----------
-let year = 2022, mode = "abs", selected = null, hovered = null, playing = null;
+let year = 2022, measure = "nom", view = "abs", selected = null, hovered = null, playing = null;
+
+const nat = (y, m = measure) => m === "nom" ? natNom(y) : natReal(y);
+const valAt = (id, y, m = measure) => nat(y, m) * idxAt(id, y) / 100;
+
+// ---------- FORMATTAZIONE ----------
+const nf = (v, d = 0) => { const [i, f] = Math.abs(v).toFixed(d).split("."); return (v < 0 ? "−" : "") + i.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (f ? "," + f : ""); };
+function fmtEuro(v) { return nf(v >= 100 ? Math.round(v / 10) * 10 : v) + " €"; }
+function fmtLire(v, short) {
+  if (v >= 1e6) return nf(v / 1e6, 1) + (short ? " mln L" : " milioni di lire");
+  if (v >= 10000) return nf(Math.round(v / 1000) * 1000) + (short ? " L" : " lire");
+  return nf(Math.round(v / 10) * 10) + (short ? " L" : " lire");
+}
+// valore nominale in lire-equivalenti → moneta dell'epoca
+const fmtNom = (v, y, short) => y >= 2002 ? fmtEuro(v / LIRA) : fmtLire(v, short);
+const fmtVal = (v, y = year, m = measure, short = false) => m === "nom" ? fmtNom(v, y, short) : fmtEuro(v);
+const axisShort = v => v >= 1e6 ? nf(v / 1e6) + "M" : v >= 1000 ? nf(v / 1000) + "k" : nf(v);
 
 // ---------- SCALE COLORE ----------
 const warm = d3.interpolateRgbBasis(["#fbf1e1", "#f4cf96", "#e7955f", "#c3575c", "#7d2f5e", "#2e1d4c"]);
-const absColor = d3.scaleSequentialLog([2200, 50000], warm);
+const cool = d3.interpolateRgbBasis(["#f3f1e4", "#cfe3c9", "#8ec3b3", "#3f948f", "#1f5f73", "#1b2f4f"]);
+const DOM = { nom: [250, 1e8], real: [2200, 50000] };
+const absScale = { nom: d3.scaleSequentialLog(DOM.nom, warm), real: d3.scaleSequentialLog(DOM.real, cool) };
 const relColor = d3.scaleDiverging([50, 100, 150], d3.interpolateRgbBasis(["#b5525c", "#e9b7a6", "#f6efe3", "#8ec3c0", "#1f6f78"])).clamp(true);
-const colorFor = id => mode === "abs" ? absColor(valAt(id, year)) : relColor(idxAt(id, year));
-
-const euro = v => Math.round(v / 10) * 10;
-const fmt = v => euro(v).toLocaleString("it-IT") + " €";
+const colorFor = id => view === "abs" ? absScale[measure](valAt(id, year)) : relColor(idxAt(id, year));
+const accent = () => measure === "nom" ? "#b5525c" : "#2a7f86";
 
 // ---------- MAPPA ----------
 const svg = d3.select("#map");
@@ -252,10 +291,11 @@ let paths;
 
 const tip = document.getElementById("tip");
 function showTip(e, id) {
-  const foreign = isForeign(id, year);
-  tip.innerHTML = `<div class="t-name">${REG[id][0]}</div>` + (foreign
+  tip.innerHTML = `<div class="t-name">${REG[id][0]}</div>` + (isForeign(id, year)
     ? `<div class="t-sub">Impero austro-ungarico</div>`
-    : `<div class="t-val">${fmt(valAt(id, year))}</div><div class="t-sub">${Math.round(idxAt(id, year))} (Italia = 100) · ${year}</div>`);
+    : `<div class="t-val">${fmtVal(valAt(id, year))}</div>
+       <div class="t-sub">${measure === "nom" ? "Potere d'acquisto: " + fmtEuro(valAt(id, year, "real")) + " di oggi" : "Reddito dell'epoca: " + fmtNom(valAt(id, year, "nom"), year)}</div>
+       <div class="t-sub">${Math.round(idxAt(id, year))} (Italia = 100) · ${year}</div>`);
   tip.style.left = (e.clientX + 14) + "px";
   tip.style.top = (e.clientY + 14) + "px";
   tip.classList.add("show");
@@ -280,64 +320,72 @@ d3.json("https://raw.githubusercontent.com/openpolis/geojson-italy/master/geojso
 // ---------- LEGENDA ----------
 function renderLegend() {
   const lg = d3.select("#legend"); lg.selectAll("*").remove();
-  const w = 200, x0 = 10;
+  const w = 200, x0 = 16;
   const grad = lg.append("defs").append("linearGradient").attr("id", "lg");
-  const scale = mode === "abs" ? absColor : relColor;
-  const dom = mode === "abs" ? [2200, 50000] : [50, 150];
-  d3.range(0, 1.001, .1).forEach(t => {
-    const v = mode === "abs" ? dom[0] * Math.pow(dom[1] / dom[0], t) : dom[0] + (dom[1] - dom[0]) * t;
-    grad.append("stop").attr("offset", t).attr("stop-color", scale(v));
-  });
+  let scale, ax, ticks, label, title;
+  if (view === "rel") {
+    scale = relColor; ax = d3.scaleLinear([50, 150], [x0, x0 + w]); ticks = [50, 75, 100, 125, 150]; label = d => d;
+    title = "Indice, Italia = 100";
+  } else if (measure === "nom") {
+    scale = absScale.nom; ax = d3.scaleLog(DOM.nom, [x0, x0 + w]); ticks = [1e3, 1e4, 1e5, 1e6, 1e7, 1e8]; label = axisShort;
+    title = year >= 2002 ? "Reddito in lire equivalenti (scala log.)" : "Reddito in lire dell'epoca (scala log.)";
+  } else {
+    scale = absScale.real; ax = d3.scaleLog(DOM.real, [x0, x0 + w]); ticks = [2500, 5000, 10000, 25000, 50000]; label = axisShort;
+    title = "Potere d'acquisto, € di oggi";
+  }
+  d3.range(0, 1.001, .1).forEach(t => grad.append("stop").attr("offset", t).attr("stop-color", scale(ax.invert(x0 + t * w))));
   lg.append("rect").attr("x", x0).attr("y", 2).attr("width", w).attr("height", 10).attr("rx", 5).attr("fill", "url(#lg)");
-  const ax = mode === "abs"
-    ? d3.scaleLog(dom, [x0, x0 + w])
-    : d3.scaleLinear(dom, [x0, x0 + w]);
-  const ticks = mode === "abs" ? [2500, 5000, 10000, 25000, 50000] : [50, 75, 100, 125, 150];
   ticks.forEach(t => {
     lg.append("line").attr("x1", ax(t)).attr("x2", ax(t)).attr("y1", 13).attr("y2", 17).attr("stroke", "#a99cb2");
-    lg.append("text").attr("x", ax(t)).attr("y", 30).attr("text-anchor", "middle").attr("fill", "#7d7186").attr("font-size", 10)
-      .text(mode === "abs" ? (t >= 1000 ? (t / 1000) + "k" : t) : t);
+    lg.append("text").attr("x", ax(t)).attr("y", 30).attr("text-anchor", "middle").attr("fill", "#7d7186").attr("font-size", 10).text(label(t));
   });
-  document.getElementById("legendTitle").textContent = mode === "abs" ? "€ per abitante (prezzi 2022)" : "Indice, Italia = 100";
+  document.getElementById("legendTitle").textContent = title;
 }
 
 // ---------- GRAFICO DETTAGLIO ----------
 const chart = d3.select("#chart");
 function renderChart(id) {
   const node = chart.node();
-  const W = node.clientWidth || 330, H = 170, m = { t: 10, r: 16, b: 20, l: 36 };
+  const W = node.clientWidth || 330, H = 170, m = { t: 10, r: 16, b: 20, l: 40 };
   chart.attr("viewBox", `0 0 ${W} ${H}`); chart.selectAll("*").remove();
   const yrs = d3.range(1901, 2023);
   const x = d3.scaleLinear([1901, 2022], [m.l, W - m.r]);
-  const regionVals = id ? yrs.map(y => mode === "abs" ? valAt(id, y) : idxAt(id, y)) : [];
-  const natVals = yrs.map(y => mode === "abs" ? natAt(y) : 100);
-  const maxY = d3.max([...natVals, ...regionVals]);
-  const minY = mode === "abs" ? 0 : Math.min(40, d3.min(regionVals.length ? regionVals : [100]) - 5);
-  const y = d3.scaleLinear([minY, maxY * 1.05], [H - m.b, m.t]).nice();
+  const series = f => yrs.map(y => view === "rel" ? (f ? idxAt(f, y) : 100) : (f ? valAt(f, y) : nat(y)));
+  const regionVals = id ? series(id) : [];
+  const natVals = series(null);
+  const all = [...natVals, ...regionVals];
+  let y;
+  if (view === "rel") y = d3.scaleLinear([Math.min(40, d3.min(all) - 5), d3.max(all) * 1.05], [H - m.b, m.t]).nice();
+  else if (measure === "nom") y = d3.scaleLog([d3.min(all) * 0.8, d3.max(all) * 1.3], [H - m.b, m.t]);
+  else y = d3.scaleLinear([0, d3.max(all) * 1.05], [H - m.b, m.t]).nice();
 
   chart.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m.b})`)
     .call(d3.axisBottom(x).tickValues([1901, 1940, 1980, 2022]).tickFormat(d3.format("d")).tickSize(0).tickPadding(8))
     .call(g => g.select(".domain").remove());
-  chart.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`)
-    .call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(v => mode === "abs" ? (v / 1000) + "k" : v))
+  const yAxis = d3.axisLeft(y).tickSize(-(W - m.l - m.r)).tickFormat(v => view === "rel" ? v : axisShort(v));
+  if (view === "abs" && measure === "nom") yAxis.tickValues([1e3, 1e5, 1e7].filter(t => t >= y.domain()[0] && t <= y.domain()[1]));
+  else yAxis.ticks(4);
+  chart.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(yAxis)
     .call(g => g.select(".domain").remove())
     .call(g => g.selectAll("line").attr("stroke", "#efe5d6"));
 
+  const c = accent();
   const line = d3.line().x((d, i) => x(yrs[i])).y(d => y(d)).curve(d3.curveMonotoneX);
   if (id) {
     const area = d3.area().x((d, i) => x(yrs[i])).y0(H - m.b).y1(d => y(d)).curve(d3.curveMonotoneX);
     const g = chart.append("defs").append("linearGradient").attr("id", "areaG").attr("x1", 0).attr("x2", 0).attr("y1", 0).attr("y2", 1);
-    g.append("stop").attr("offset", 0).attr("stop-color", "#b5525c").attr("stop-opacity", .25);
-    g.append("stop").attr("offset", 1).attr("stop-color", "#b5525c").attr("stop-opacity", 0);
+    g.append("stop").attr("offset", 0).attr("stop-color", c).attr("stop-opacity", .25);
+    g.append("stop").attr("offset", 1).attr("stop-color", c).attr("stop-opacity", 0);
     chart.append("path").attr("d", area(regionVals)).attr("fill", "url(#areaG)");
   }
   chart.append("path").attr("d", line(natVals)).attr("fill", "none").attr("stroke", "#b8acc2").attr("stroke-width", 2)
     .attr("stroke-dasharray", id ? "4 3" : null);
-  if (id) chart.append("path").attr("d", line(regionVals)).attr("fill", "none").attr("stroke", "#b5525c").attr("stroke-width", 2.5);
+  if (id) chart.append("path").attr("d", line(regionVals)).attr("fill", "none").attr("stroke", c).attr("stroke-width", 2.5);
 
-  const cx = x(year), cv = id ? (mode === "abs" ? valAt(id, year) : idxAt(id, year)) : (mode === "abs" ? natAt(year) : 100);
-  chart.append("line").attr("x1", cx).attr("x2", cx).attr("y1", m.t).attr("y2", H - m.b).attr("stroke", "#2a2233").attr("stroke-opacity", .25);
-  chart.append("circle").attr("cx", cx).attr("cy", y(cv)).attr("r", 5).attr("fill", id ? "#b5525c" : "#2a2233").attr("stroke", "#fffaf3").attr("stroke-width", 2);
+  const k = year - 1901, cv = id ? regionVals[k] : natVals[k];
+  chart.append("line").attr("x1", x(year)).attr("x2", x(year)).attr("y1", m.t).attr("y2", H - m.b).attr("stroke", "#2a2233").attr("stroke-opacity", .25);
+  chart.append("circle").attr("cx", x(year)).attr("cy", y(cv)).attr("r", 5).attr("fill", id ? c : "#2a2233").attr("stroke", "#fffaf3").attr("stroke-width", 2);
+  document.getElementById("keyRegion").style.setProperty("--c", c);
 }
 
 // ---------- SPARKLINE TIMELINE ----------
@@ -346,10 +394,10 @@ function renderSpark() {
   sp.attr("viewBox", `0 0 ${W} ${H}`); sp.selectAll("*").remove();
   const yrs = d3.range(1901, 2023);
   const x = d3.scaleLinear([1901, 2022], [11, W - 11]);
-  const y = d3.scaleLinear([0, 34000], [H - 2, 4]);
+  const y = measure === "nom" ? d3.scaleLog([200, 8e7], [H - 2, 4]) : d3.scaleLinear([0, 34000], [H - 2, 4]);
   const g = sp.append("defs").append("linearGradient").attr("id", "sparkG");
-  d3.range(0, 1.001, .1).forEach(t => g.append("stop").attr("offset", t).attr("stop-color", absColor(natAt(1901 + t * 121))));
-  sp.append("path").attr("d", d3.area().x(d => x(d)).y0(H).y1(d => y(natAt(d))).curve(d3.curveMonotoneX)(yrs))
+  d3.range(0, 1.001, .1).forEach(t => g.append("stop").attr("offset", t).attr("stop-color", absScale[measure](nat(1901 + t * 121))));
+  sp.append("path").attr("d", d3.area().x(d => x(d)).y0(H).y1(d => y(nat(d))).curve(d3.curveMonotoneX)(yrs))
     .attr("fill", "url(#sparkG)").attr("opacity", .9);
   sp.append("rect").attr("x", x(year)).attr("y", 0).attr("width", Math.max(0, W - x(year))).attr("height", H).attr("fill", "#fffaf3").attr("opacity", .7);
 }
@@ -357,32 +405,47 @@ function renderSpark() {
 // ---------- DETTAGLIO ----------
 function renderDetail() {
   const id = hovered ?? selected;
-  const nat = natAt(year);
   document.getElementById("yearLabel").textContent = year;
-  document.getElementById("yearSub").textContent = "Media Italia: " + fmt(nat) + " per abitante";
+  document.getElementById("yearSub").textContent = (measure === "nom" ? "Reddito medio Italia: " : "Potere d'acquisto medio: ") + fmtVal(nat(year)) + " per abitante";
   const era = ERAS.find(e => year >= e[0] && year <= e[1]);
   document.getElementById("era").innerHTML = era ? era[2] : "";
+  document.getElementById("measureNote").innerHTML = measure === "nom"
+    ? "<b>Reddito</b>: i soldi guadagnati, nella moneta dell'epoca (lire fino al 2001, poi euro). Non tiene conto dei prezzi."
+    : "<b>Potere d'acquisto</b>: quanto si poteva comprare con quel reddito, in euro di oggi (prezzi 2022).";
 
-  const dName = document.getElementById("dName"), dValue = document.getElementById("dValue"), dSub = document.getElementById("dSub");
+  const dName = document.getElementById("dName"), dValue = document.getElementById("dValue"),
+        dSub = document.getElementById("dSub"), dSecond = document.getElementById("dSecond"), key = document.getElementById("keyRegion");
+  const label = measure === "nom" ? "Reddito" : "Potere d'acquisto";
+  const prices = (natNom(year) / natReal(year)) / (natNom(1901) / natReal(1901));
+  const pricesTxt = prices >= 100 ? nf(Math.round(prices / 10) * 10) : nf(prices, 1);
+
   if (!id) {
-    document.getElementById("dLabel").textContent = "Panoramica · " + year;
+    document.getElementById("dLabel").textContent = `${label} · Italia · ${year}`;
     dName.textContent = "Italia";
-    dValue.textContent = fmt(nat);
-    const growth = nat / natAt(1901);
-    dSub.innerHTML = `${growth.toFixed(1).replace(".", ",")} volte il livello del 1901 · clicca una regione`;
-    document.getElementById("keyRegion").style.display = "none";
+    dValue.textContent = view === "rel" ? "100" : fmtVal(nat(year));
+    const growth = nat(year) / nat(1901);
+    dSub.innerHTML = measure === "nom"
+      ? `${growth >= 100 ? nf(Math.round(growth)) : nf(growth, 1)} volte il reddito del 1901 · clicca una regione`
+      : `${nf(growth, 1)} volte il potere d'acquisto del 1901 · clicca una regione`;
+    dSecond.innerHTML = measure === "nom"
+      ? `In euro di oggi vale <b>${fmtEuro(natReal(year))}</b>: dal 1901 i prezzi sono aumentati di circa <b>${pricesTxt} volte</b>.`
+      : `Nella moneta dell'epoca erano <b>${fmtNom(natNom(year), year)}</b>: dal 1901 i prezzi sono aumentati di circa <b>${pricesTxt} volte</b>.`;
+    key.style.display = "none";
   } else {
-    document.getElementById("dLabel").textContent = (selected === id && hovered == null ? "Selezionata" : "Regione") + " · " + year;
+    document.getElementById("dLabel").textContent = `${label} · ${(selected === id && hovered == null ? "Selezionata" : "Regione")} · ${year}`;
     dName.textContent = REG[id][0];
-    document.getElementById("keyRegion").style.display = "";
-    document.getElementById("keyRegion").textContent = REG[id][0];
+    key.style.display = ""; key.textContent = REG[id][0];
     if (isForeign(id, year)) {
       dValue.textContent = "—";
       dSub.textContent = "Parte dell'Impero austro-ungarico fino al 1919";
+      dSecond.innerHTML = "";
     } else {
       const idx = idxAt(id, year), diff = idx - 100;
-      dValue.textContent = mode === "abs" ? fmt(valAt(id, year)) : Math.round(idx);
+      dValue.textContent = view === "rel" ? Math.round(idx) : fmtVal(valAt(id, year));
       dSub.innerHTML = `<span class="pill ${diff >= 0 ? "up" : "down"}">${diff >= 0 ? "+" : "−"}${Math.abs(Math.round(diff))}%</span>rispetto alla media italiana`;
+      dSecond.innerHTML = measure === "nom"
+        ? `Potere d'acquisto: <b>${fmtEuro(valAt(id, year, "real"))}</b> in euro di oggi.`
+        : `Reddito nella moneta dell'epoca: <b>${fmtNom(valAt(id, year, "nom"), year)}</b>.`;
     }
   }
   renderChart(id);
@@ -409,7 +472,7 @@ function renderRanking() {
       li.select(".pos").text((d, i) => i + 1);
       li.select(".nm").text(d => REG[d.id][0]);
       li.select(".bar").style("width", d => (d.v / max * 100) + "%").style("background", d => colorFor(d.id));
-      li.select(".val").text(d => mode === "abs" ? fmt(d.v) : Math.round(d.i));
+      li.select(".val").text(d => view === "rel" ? Math.round(d.i) : fmtVal(d.v, year, measure, true));
     });
 }
 
@@ -421,8 +484,8 @@ function render() {
       .attr("fill", f => colorFor(f.properties.reg_istat_code_num));
     paths.filter(".selected").raise();
   }
-  const slider = document.getElementById("year");
   slider.style.setProperty("--p", ((year - 1901) / 121 * 100) + "%");
+  renderLegend();
   renderDetail();
   renderRanking();
   renderSpark();
@@ -447,10 +510,14 @@ playBtn.addEventListener("click", () => {
   }, 90);
 });
 
-document.querySelectorAll(".toggle button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll(".toggle button").forEach(x => x.classList.toggle("on", x === b));
-  mode = b.dataset.mode; renderLegend(); render();
-}));
+function bindToggle(sel, attr, set) {
+  document.querySelectorAll(sel + " button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(sel + " button").forEach(x => x.classList.toggle("on", x === b));
+    set(b.dataset[attr]); render();
+  }));
+}
+bindToggle("#measureToggle", "measure", v => measure = v);
+bindToggle("#viewToggle", "view", v => view = v);
 
 window.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
@@ -460,7 +527,6 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("resize", () => { renderChart(hovered ?? selected); renderSpark(); });
 
-renderLegend();
 render();
 </script>
 </body>
