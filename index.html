@@ -115,6 +115,27 @@
 
   .notes { margin-top: 22px; font-size: 12.5px; line-height: 1.6; color: var(--muted); max-width: 900px; }
   .notes a { color: var(--ink); }
+  @media (max-width: 700px) {
+    .wrap { padding: 20px 14px 24px; }
+    header { margin-bottom: 16px; }
+    header p { font-size: 14px; }
+    .toggle.big button { padding: 10px 18px; }
+    main { gap: 14px; }
+    .card { border-radius: 16px; }
+    .map-card { min-height: 0; padding: 0 0 14px; display: flex; flex-direction: column; }
+    #map { height: auto; aspect-ratio: 8 / 9; min-height: 0; order: 2; }
+    .big-year { position: static; order: 1; font-size: 52px; margin: 16px 16px 0; }
+    .era { position: static; order: 3; margin: 0 16px; max-width: none; }
+    .legend { position: static; order: 4; margin: 10px 14px 0; align-self: flex-start; }
+    .detail { padding: 18px 16px 12px; }
+    .d-value { font-size: 36px; }
+    .rank { padding: 16px 8px 10px 14px; }
+    .timeline { position: sticky; bottom: 10px; z-index: 5; margin-top: 14px; padding: 10px 14px 8px; gap: 12px;
+                box-shadow: 0 8px 30px rgba(42,34,51,.18); }
+    .play { width: 42px; height: 42px; }
+    #spark { height: 30px; }
+    .ticks span:nth-child(even) { display: none; }
+  }
   #error { display: none; position: absolute; inset: 0; place-items: center; color: var(--accent); font-weight: 600; text-align: center; padding: 20px; }
 </style>
 </head>
@@ -391,7 +412,7 @@ function renderChart(id) {
 // ---------- SPARKLINE TIMELINE ----------
 function renderSpark() {
   const sp = d3.select("#spark"); const W = sp.node().clientWidth || 900, H = 46;
-  sp.attr("viewBox", `0 0 ${W} ${H}`); sp.selectAll("*").remove();
+  sp.attr("viewBox", `0 0 ${W} ${H}`).attr("preserveAspectRatio", "none"); sp.selectAll("*").remove();
   const yrs = d3.range(1901, 2023);
   const x = d3.scaleLinear([1901, 2022], [11, W - 11]);
   const y = measure === "nom" ? d3.scaleLog([200, 8e7], [H - 2, 4]) : d3.scaleLinear([0, 34000], [H - 2, 4]);
